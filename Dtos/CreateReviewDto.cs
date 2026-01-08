@@ -2,6 +2,7 @@
 {
     public class CreateReviewDto
     {
+        
         public int ProductId { get; set; }
         public int UserId { get; set; }
         public string UserName { get; set; } = null!;

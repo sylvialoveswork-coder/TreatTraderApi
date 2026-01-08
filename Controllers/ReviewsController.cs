@@ -58,7 +58,21 @@ namespace TreatTraderApi.Controllers
             if (!ModelState.IsValid)
                 return BadRequest(ModelState);
 
-            //（簡化）這裡沒有多做 Product / User 是否存在的檢查
+            // 檢查商品是否存在
+            var productExists = await _db.Products.AnyAsync(p => p.Id == dto.ProductId);
+            if (!productExists)
+            {
+                return BadRequest(new { message = $"無此商品 ProductId = {dto.ProductId}" });
+            }
+
+            // 檢查使用者是否存在
+            var userExists = await _db.Users.AnyAsync(u => u.Id == dto.UserId);
+            if (!userExists)
+            {
+                return BadRequest(new { message = $"無此會員 UserId = {dto.UserId}" });
+            }
+
+            // 建立評論資料
             var review = new Review
             {
                 ProductId = dto.ProductId,
@@ -82,6 +96,34 @@ namespace TreatTraderApi.Controllers
                 Date = review.CreatedAt.ToString("yyyy/MM/dd")
             });
         }
+        [HttpGet("user/{userId}")]
+        public async Task<IActionResult> GetByUser(int userId)
+        {
+            // 確認這個會員存在（可選，但比較安全）
+            var userExists = await _db.Users.AnyAsync(u => u.Id == userId);
+            if (!userExists)
+            {
+                return BadRequest(new { message = $"無此會員 UserId = {userId}" });
+            }
+
+            var list = await _db.Reviews
+                .Where(r => r.UserId == userId)
+                .OrderByDescending(r => r.CreatedAt)
+                .Select(r => new
+                {
+                    r.Id,
+                    r.ProductId,
+                    ProductName = r.Product != null ? r.Product.Name : "",
+                    r.Rating,
+                    r.Content,
+                    Date = r.CreatedAt.ToString("yyyy/MM/dd")
+                })
+                .ToListAsync();
+
+            return Ok(list);
+        }
+
+
     }
 }
 
